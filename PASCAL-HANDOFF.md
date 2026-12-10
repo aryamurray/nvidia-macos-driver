@@ -28,8 +28,13 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
 - Changed: connector patches removed (stock 07009B3E = all DP), `igfxonln=1` added, OpenCore DEBUG build active on the
   card (`F:\EFI`, Target 67 → opencore-*.txt on the card). Next try: motherboard DisplayPort.
 - Second attempt (DP + stock connectors + igfxonln=1) also black. Debug log (I:\logs\opencore-2026-12-10-230817.txt):
-  OpenCore fine through EXITBS (MAT=1, all kexts injected, devprops set). Cause found: Tahoe dropped UHD 630 3E92
-  (iMac19,1); added `device-id 9B3E0000` (spoof to 3E9B, MacBookPro16,1). Third attempt uses that, on DisplayPort.
+  OpenCore fine through EXITBS (MAT=1, all kexts injected, devprops set).
+- Verified against the Tahoe 26.6.2 (25G83) recovery's BaseSystemKernelExtensions.kc: AppleIntelCFLGraphicsFramebuffer
+  IOPCIPrimaryMatch = 3E9B 3EA5 3EA6 3E92 3E91 3E98 9BC8 9BC5 9BC4, so 3E92 IS matched natively (no device-id spoof needed;
+  a spoof briefly added was removed). Platform 0x3E9B0007 and 0x3E9B0000 are present. The recovery has no Intel
+  accelerator kext, only framebuffers.
+- Third attempt: `-igfxvesa` (Intel framebuffer off, firmware display only) to get the installer on screen and install.
+  After install, debug the iGPU from persistent logs (`log show --last boot` from the next boot or recovery Terminal).
 - If still black: try `00009B3E`, then BusID/connector patching for the DVI-D port.
 
 ## First boot into macOS: do these first
