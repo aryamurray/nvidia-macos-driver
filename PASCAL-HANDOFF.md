@@ -12,7 +12,7 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
 ## State at handoff (2026-12-10, before the first macOS boot)
 - Cabling: one monitor moved to the motherboard's DVI-D (iGPU), one still on the GTX 1060's DVI. Ethernet plugged in.
 - Verified from Windows: motherboard monitor attached to Intel UHD 630 (Windows reports the link as HDMI: Intel drives
-  DVI-D as TMDS, matching the config's HDMI connector-type patch); second monitor on the GTX 1060 DVI. Detection lagged
+  DVI-D as TMDS); second monitor on the GTX 1060 DVI. Detection lagged
   a minute after re-plugging, so not a dual-output limitation.
 - Next at the machine: BIOS (Del, F7) → Initiate Graphic Adapter = IGD, Above 4G Decoding on, CSM off, Fast Boot off,
   XHCI Hand-off on → F10. The BIOS logo and OpenCore picker should appear on the motherboard-DVI monitor.
@@ -20,6 +20,14 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
 - Then F11 → SD card → macOS recovery → Disk Utility (Show All Devices) → erase Samsung 860 EVO 250GB (APFS/GUID) →
   install Tahoe, booting the SD card's OpenCore at every restart. Troubleshooting table: README.md on `I:\handoff\`.
 - Windows already set to `RealTimeIsUniversal=1`. Debug OpenCore build at `I:\EFI-debug` if boot hangs early.
+
+## First boot attempt (2026-12-10)
+- OpenCore OK, recovery booted (macOS created .fseventsd on the SD card), no panic in NVRAM, but the screen went black
+  when the Intel framebuffer took over. The monitor was on the motherboard DVI-D, with all three connectors patched to HDMI
+  type. That patch was based on a wrong assumption: this board's iGPU outputs are DVI-D + DisplayPort, not HDMI.
+- Changed: connector patches removed (stock 07009B3E = all DP), `igfxonln=1` added, OpenCore DEBUG build active on the
+  card (`F:\EFI`, Target 67 → opencore-*.txt on the card). Next try: motherboard DisplayPort.
+- If still black: try `00009B3E`, then BusID/connector patching for the DVI-D port.
 
 ## First boot into macOS: do these first
 - `sudo trimforce enable`, then reboot. The Samsung 860 EVO SATA SSD is natively supported (SATA is in AHCI mode), but
