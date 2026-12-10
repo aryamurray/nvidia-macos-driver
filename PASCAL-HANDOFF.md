@@ -11,9 +11,9 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
 
 ## State at handoff (2026-12-10, before the first macOS boot)
 - Cabling: one monitor moved to the motherboard's DVI-D (iGPU), one still on the GTX 1060's DVI. Ethernet plugged in.
-- Windows did NOT detect the motherboard DVI monitor while running (only the 1060's DVI monitor showed). Likely because
-  the BIOS primary display was still PEG (the 1060), so the iGPU ports only come up at boot. Not a dual-output limit:
-  IGD Multi-Monitor is on and the UHD 630 is enabled in Windows.
+- Verified from Windows: motherboard monitor attached to Intel UHD 630 (Windows reports the link as HDMI: Intel drives
+  DVI-D as TMDS, matching the config's HDMI connector-type patch); second monitor on the GTX 1060 DVI. Detection lagged
+  a minute after re-plugging, so not a dual-output limitation.
 - Next at the machine: BIOS (Del, F7) → Initiate Graphic Adapter = IGD, Above 4G Decoding on, CSM off, Fast Boot off,
   XHCI Hand-off on → F10. The BIOS logo and OpenCore picker should appear on the motherboard-DVI monitor.
   If it stays black: check the monitor's input source (DVI), then that the plug is the I/O-panel DVI-D (not the card's).
