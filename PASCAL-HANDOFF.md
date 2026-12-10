@@ -35,7 +35,13 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
   accelerator kext, only framebuffers.
 - Third attempt: `-igfxvesa` (Intel framebuffer off, firmware display only) to get the installer on screen and install.
   After install, debug the iGPU from persistent logs (`log show --last boot` from the next boot or recovery Terminal).
-- If still black: try `00009B3E`, then BusID/connector patching for the DVI-D port.
+- `-igfxvesa` dropped before it was booted: nullmoth/1401#86 shows Tahoe setup on the generic (IONDRV) framebuffer
+  going black ("Fail to create texture!"), and the recovery has no Intel accelerator.
+- Fourth attempt: `AAPL,ig-platform-id 00009B3E` (Dortania: 07009B3E black-screens on 10.15.5+), igfxonln=1, GTX 1060
+  monitor unplugged, BIOS DVMT Pre-Allocated raised to 64MB or more (a Tahoe UHD 630 thread needed more than 64MB).
+  Lilu/WEG confirmed to have no MaxKernel.
+- If still black: DP BusID walk (con0 alldata `01xx0900 00040000 C7030000`, xx=01..06; con1/con2 BusID 00), or install
+  Sequoia (recovery staged in macos/recovery-sequoia, board Mac-7BA5B2D9E42DDD94) and upgrade to Tahoe from macOS.
 
 ## First boot into macOS: do these first
 - `sudo trimforce enable`, then reboot. The Samsung 860 EVO SATA SSD is natively supported (SATA is in AHCI mode), but
