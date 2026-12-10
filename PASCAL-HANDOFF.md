@@ -9,6 +9,18 @@ i7-8700K, MSI B360 Gaming Plus, UHD 630 (8086:3E92) runs the macOS desktop, GTX 
 One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Tahoe. The install-time config disables the
 1060 with `-wegnoegpu`. The SD card (OPENCORE partition) keeps that known-good config as the fallback boot.
 
+## State at handoff (2026-12-10, before the first macOS boot)
+- Cabling: one monitor moved to the motherboard's DVI-D (iGPU), one still on the GTX 1060's DVI. Ethernet plugged in.
+- Windows did NOT detect the motherboard DVI monitor while running (only the 1060's DVI monitor showed). Likely because
+  the BIOS primary display was still PEG (the 1060), so the iGPU ports only come up at boot. Not a dual-output limit:
+  IGD Multi-Monitor is on and the UHD 630 is enabled in Windows.
+- Next at the machine: BIOS (Del, F7) → Initiate Graphic Adapter = IGD, Above 4G Decoding on, CSM off, Fast Boot off,
+  XHCI Hand-off on → F10. The BIOS logo and OpenCore picker should appear on the motherboard-DVI monitor.
+  If it stays black: check the monitor's input source (DVI), then that the plug is the I/O-panel DVI-D (not the card's).
+- Then F11 → SD card → macOS recovery → Disk Utility (Show All Devices) → erase Samsung 860 EVO 250GB (APFS/GUID) →
+  install Tahoe, booting the SD card's OpenCore at every restart. Troubleshooting table: README.md on `I:\handoff\`.
+- Windows already set to `RealTimeIsUniversal=1`. Debug OpenCore build at `I:\EFI-debug` if boot hangs early.
+
 ## First boot into macOS: do these first
 - `sudo trimforce enable`, then reboot. The Samsung 860 EVO SATA SSD is natively supported (SATA is in AHCI mode), but
   macOS only enables TRIM for Apple drives. The warning it prints is normal.
