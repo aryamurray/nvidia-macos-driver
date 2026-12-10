@@ -1,0 +1,50 @@
+# Pascal (GTX 1060) on macOS 26 — handoff notes
+
+Fork-only work. Upstream (nullmoth/nvidia-macos-driver) closes AI-written PRs, issues and comments
+(AGENTS.md, CONTRIBUTING.md): never open anything upstream from this work. The `upstream` remote's push URL is disabled.
+Licence is PolyForm Noncommercial: keep LICENSE/NOTICE, noncommercial use only.
+
+## Machine
+i7-8700K, MSI B360 Gaming Plus, UHD 630 (8086:3E92) runs the macOS desktop, GTX 1060 6GB (10de:1c03, GP106) under test.
+One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Tahoe. The install-time config disables the
+1060 with `-wegnoegpu`. The SD card (OPENCORE partition) keeps that known-good config as the fallback boot.
+
+## First boot into macOS: do these first
+- `sudo trimforce enable`, then reboot. The Samsung 860 EVO SATA SSD is natively supported (SATA is in AHCI mode), but
+  macOS only enables TRIM for Apple drives. The warning it prints is normal.
+- Disk space is tight: the 250 GB 860 EVO holds macOS (~40 GB) + Xcode (15–40 GB). Put large build trees (Mesa/NVK
+  build, OGKM headers, web-driver pkg extraction, kernel-collection test folders) on a 1 TB HDD or the SD card's exFAT
+  TRANSFER partition, not the system disk. Keep at least 30 GB free so Tahoe updates and KC rebuilds don't fail.
+- Copy `EFI/` from the SD card to the 860 EVO's EFI partition, map the USB ports (USBToolBox), remove `-v`.
+
+## Where Pascal stands upstream (3.4.1)
+- `docs/MAXWELL-PASCAL.md`: NVIDIA 387.10.10.10.40.140 web-driver RM kexts (NVDAStartupWeb, NVDAResmanWeb,
+  NVDAGM100HalWeb, NVDAGP100HalWeb) + `kexts/NVRMLegacy` bridge + legacy NVK (`nvk/nvk-legacy-rm.patch`).
+  Kit: `package/legacyrm/legacyrm_build.sh`, `install-legacyrm.sh` (`--check` test-links into a throwaway KC; `--uninstall`).
+  It accepts device ids 0x1340–0x1d7f, so 0x1c03 passes. No legacy NVK build is pinned (`NVK_SHA256=""`), so `--nvk` is refused.
+- Upstream issue #720 (GP106M, 26.7.2): the kexts load, NVDA,Display-A..F publish, setMode 2560x1440 works, but
+  WindowServer logs `Unable to find display pipe for IOFB service` (~270/s, pins a core). Nothing is scanned out.
+
+## Working hypothesis (unverified on hardware)
+WindowServer on Tahoe needs an IOAccelDisplayPipe from an accelerator bound to each framebuffer. GeForceWeb is not
+loaded, and NVAccel (`kexts/NVRM/accel/nvrm-accel.cpp`) runs headless, so the NVDA framebuffers have no pipe.
+- NVAccel finds NVRMLegacy when there is no NVRM (~line 1985).
+- NVAccel slots heads from framebuffer publish notifications keyed on `IOFBDependentIndex` (`fbPublished`, ~line 404).
+- Template for a non-NVRMFB head: `kexts/NMGopFB/gopfb.cpp` and `kexts/NMIntelFB` set
+  `IOFBDependentID = 0x4E56524D00000001` and `IOFBDependentIndex` before `IOFramebuffer::start`, then answer the
+  `NVRM_VRAM_FN_SCANOUT` platform function (kva/phys/width/height/pitch).
+- Open question: tag or shim NVIDIA's NVDA framebuffers so NVAccel slots them, or put our own framebuffer in front.
+
+## Plan
+1. Dev setup on macOS: Xcode, OGKM 610 headers (`build/build_nvrmlegacy.sh` expects `~/ogkm610`), build NVRMLegacy plus the kit.
+2. OpenCore dev config (internal disk EFI): drop `-wegnoegpu`; add NullMoth boot-args; `SecureBootModel=Disabled`;
+   `csr-active-config` with bits 0x0A43; AMFIPass.kext. NVRAM>Delete already lists csr-active-config.
+3. Reproduce #720 on this desktop. Capture `ioreg -l` of the NVDA framebuffers and NVAccel, `log show` of
+   NVAccel/NVRMLegacy/WindowServer, and any panics (`keepsyms=1`).
+4. Display-pipe change in the fork (`pascal` branch).
+5. Legacy NVK build and pin, Metal for apps, then the desktop on the 1060.
+
+## Dev loop
+Kernel change: build, `install-legacyrm.sh --check`, install, reboot (3–5 min), collect logs.
+Userland change: rebuild and rerun the test app, no reboot.
+Recovery: safe mode `-x`, then `--uninstall`; or boot the SD card's safe config.
