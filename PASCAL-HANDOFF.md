@@ -27,6 +27,9 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
   type. That patch was based on a wrong assumption: this board's iGPU outputs are DVI-D + DisplayPort, not HDMI.
 - Changed: connector patches removed (stock 07009B3E = all DP), `igfxonln=1` added, OpenCore DEBUG build active on the
   card (`F:\EFI`, Target 67 → opencore-*.txt on the card). Next try: motherboard DisplayPort.
+- Second attempt (DP + stock connectors + igfxonln=1) also black. Debug log (I:\logs\opencore-2026-12-10-230817.txt):
+  OpenCore fine through EXITBS (MAT=1, all kexts injected, devprops set). Cause found: Tahoe dropped UHD 630 3E92
+  (iMac19,1); added `device-id 9B3E0000` (spoof to 3E9B, MacBookPro16,1). Third attempt uses that, on DisplayPort.
 - If still black: try `00009B3E`, then BusID/connector patching for the DVI-D port.
 
 ## First boot into macOS: do these first
