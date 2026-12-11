@@ -43,6 +43,13 @@ One monitor on the board (iGPU), one on the 1060. OpenCore 1.0.8, iMac20,1, Taho
 - If still black: DP BusID walk (con0 alldata `01xx0900 00040000 C7030000`, xx=01..06; con1/con2 BusID 00), or install
   Sequoia (recovery staged in macos/recovery-sequoia, board Mac-7BA5B2D9E42DDD94) and upgrade to Tahoe from macOS.
 
+- Fourth attempt (Tahoe, 00009B3E, DVMT raised, 1060 monitor unplugged): black. Fifth attempt (Sequoia 15.4 recovery,
+  kernel 24.4.0, 07009B3E): black, and unlike Tahoe it never touched the SD card's .fseventsd; no panic in NVRAM.
+- Constant across all five: OpenCore log "Current FB at 0x4000000000" (iGPU aperture above 4G via Above 4G Decoding).
+- Sixth attempt: BIOS back to defaults (Above 4G Decoding OFF) except IGD primary / CSM off / Fast Boot off;
+  config at Dortania stock: 07009B3E + stolenmem/fbmem, boot-args `-v keepsyms=1 debug=0x100 -wegnoegpu npci=0x2000`.
+  Sequoia recovery active on the card (Tahoe kept as com.apple.recovery.boot-tahoe). Logs: I:\logs\.
+
 ## First boot into macOS: do these first
 - `sudo trimforce enable`, then reboot. The Samsung 860 EVO SATA SSD is natively supported (SATA is in AHCI mode), but
   macOS only enables TRIM for Apple drives. The warning it prints is normal.
